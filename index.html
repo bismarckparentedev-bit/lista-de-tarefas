@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Lista de tarefas com categorias, prazos e painel de produtividade — projeto de portfólio.">
+  <title>Lista de Tarefas</title>
+  <link rel="stylesheet" href="painel.css">
+  <style>
+    :root { --marca: #4f46e5; }
+    .nova { display: grid; grid-template-columns: 1fr 160px 130px 150px auto; gap: 0.5rem; margin-bottom: 1rem; }
+    .abas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+    .abas button { padding: 0.4rem 0.85rem; border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie); cursor: pointer; font-size: 0.85rem; }
+    .abas button.ativo { background: var(--marca); border-color: var(--marca); color: #fff; }
+    .lista { list-style: none; }
+    .tarefa { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 0.75rem; padding: 0.75rem 0.25rem; border-bottom: 1px solid var(--borda); }
+    .tarefa:last-child { border-bottom: 0; }
+    .tarefa input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--marca); }
+    .tarefa .texto { word-break: break-word; }
+    .tarefa.feita .texto { text-decoration: line-through; color: var(--texto-2); }
+    .tarefa .meta { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; font-size: 0.78rem; color: var(--texto-2); }
+    .tarefa .remover { background: none; border: 0; color: var(--texto-2); font-size: 1.05rem; cursor: pointer; padding: 0 0.4rem; }
+    .tarefa .remover:hover { color: var(--critico-texto); }
+    .tarefa .editar { padding: 0.3rem 0.5rem; }
+    .cat { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.3rem; }
+    @media (max-width: 860px) { .nova { grid-template-columns: 1fr 1fr; } .nova input[name="texto"] { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="lateral">
+      <div class="marca"><span class="marca-icone">✔</span><div>Tarefas<small>Organizador pessoal</small></div></div>
+      <nav class="nav" aria-label="Seções">
+        <button type="button" data-view="tarefas"><span class="ico">📝</span><span class="txt">Minhas tarefas</span></button>
+        <button type="button" data-view="painel"><span class="ico">📊</span><span class="txt">Painel</span></button>
+      </nav>
+      <div class="lateral-rodape">
+        <button type="button" class="botao-tema"></button>
+        <button type="button" class="botao-tema" id="restaurar" title="Apaga suas tarefas e volta às de exemplo">↺ <span class="txt">Tarefas de exemplo</span></button>
+        <p class="nota">Dê dois cliques no texto para editar. Tudo fica salvo neste navegador.</p>
+      </div>
+    </aside>
+
+    <main class="conteudo">
+      <section class="view" id="view-tarefas">
+        <header class="cabecalho">
+          <div><h1>Minhas tarefas</h1><p id="resumo"></p></div>
+        </header>
+
+        <form class="nova" autocomplete="off">
+          <input name="texto" type="text" placeholder="O que precisa ser feito?" maxlength="120" required aria-label="Nova tarefa">
+          <select name="categoria" aria-label="Categoria"></select>
+          <select name="prioridade" aria-label="Prioridade"><option value="alta">Alta</option><option value="media" selected>Média</option><option value="baixa">Baixa</option></select>
+          <input name="prazo" type="date" aria-label="Prazo">
+          <button type="submit" class="btn">Adicionar</button>
+        </form>
+
+        <div class="abas" role="group" aria-label="Filtrar tarefas">
+          <button type="button" data-filtro="pendentes" class="ativo">Pendentes</button>
+          <button type="button" data-filtro="hoje">Para hoje</button>
+          <button type="button" data-filtro="atrasadas">Atrasadas</button>
+          <button type="button" data-filtro="concluidas">Concluídas</button>
+          <button type="button" data-filtro="todas">Todas</button>
+        </div>
+
+        <article class="card">
+          <ul class="lista" aria-live="polite"></ul>
+          <p class="vazio" hidden>Nenhuma tarefa aqui.</p>
+        </article>
+        <p style="margin-top:0.75rem"><button type="button" class="btn sec mini" id="limpar">Limpar concluídas</button></p>
+      </section>
+
+      <section class="view" id="view-painel" hidden>
+        <header class="cabecalho">
+          <div><h1>Painel de produtividade</h1><p>Como andam as suas tarefas nas últimas duas semanas</p></div>
+        </header>
+        <div class="kpis">
+          <div id="k-pendentes"></div><div id="k-semana"></div><div id="k-atrasadas"></div><div id="k-taxa"></div>
+        </div>
+        <div class="grade">
+          <article class="card c-8">
+            <div class="card-topo"><h2>Criadas e concluídas por dia</h2><span class="card-sub">últimos 14 dias</span></div>
+            <div id="g-dias"></div>
+          </article>
+          <article class="card c-4">
+            <div class="card-topo"><h2>Pendentes por categoria</h2></div>
+            <div id="g-categorias"></div>
+            <div class="card-topo" style="margin-top:1.25rem"><h2>Pendentes por prioridade</h2></div>
+            <div id="g-prioridades"></div>
+          </article>
+          <article class="card">
+            <div class="card-topo"><h2>Próximos prazos</h2><span class="card-sub">pendentes com prazo, do mais próximo ao mais distante</span></div>
+            <div class="tabela-envolve">
+              <table><thead><tr><th>Tarefa</th><th>Categoria</th><th>Prioridade</th><th>Prazo</th></tr></thead><tbody id="t-prazos"></tbody></table>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <a class="pill-portfolio" href="https://bismarckparentedev-bit.github.io/#projetos">← Portfólio</a>
+  <script src="painel.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
